@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -159,7 +160,12 @@ Nodes:
 // TTL returns the smaller of the etcd TTL and the service's
 // TTL. If neither of these are set (have a zero value), a default is used.
 func (e *Etcd) TTL(kv *mvccpb.KeyValue, serv *msg.Service) uint32 {
-	etcdTTL := uint32(kv.Lease)
+	var etcdTTL uint32
+	if kv.Lease <= 0 || kv.Lease > math.MaxUint32 {
+		etcdTTL = 0
+	} else {
+		etcdTTL = uint32(kv.Lease)
+	}
 
 	if etcdTTL == 0 && serv.TTL == 0 {
 		return ttl
